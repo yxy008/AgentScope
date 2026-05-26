@@ -1,0 +1,84 @@
+# ==========================================
+# AgentScope 开发环境基础设施编排
+# 启动: docker-compose up -d
+# 停止: docker-compose down
+# ==========================================
+
+version: "3.9"
+
+services:
+  # --- PostgreSQL 16（评测数据/元数据存储） ---
+  postgres:
+    image: postgres:16-alpine
+    container_name: agentscope-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: agentscope
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d agentscope"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agentscope-net
+
+  # --- ClickHouse 24（Trace 数据存储） ---
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: agentscope-clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: agentscope
+      CLICKHOUSE_USER: agentscope
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-changeme}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "8123:8123"   # HTTP 接口
+      - "9000:9000"   # Native 接口
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./docker/clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --query 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agentscope-net
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+
+  # --- Redis 7（缓存/会话） ---
+  redis:
+    image: redis:7-alpine
+    container_name: agentscope-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agentscope-net
+
+volumes:
+  postgres_data:
+  clickhouse_data:
+  redis_data:
+
+networks:
+  agentscope-net:
+    driver: bridge

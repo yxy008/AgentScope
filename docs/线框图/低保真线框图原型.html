@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentEval - 低保真线框图原型</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f0f2f5; color: #333; }
+.wireframe-page { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+.wireframe-section { margin-bottom: 40px; }
+.wireframe-title { font-size: 20px; font-weight: 700; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #1890ff; color: #1890ff; }
+.wf { background: #fff; border: 2px dashed #bfbfbf; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+.wf-header { background: #fafafa; border-bottom: 1px solid #e8e8e8; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+.wf-header .logo { width: 120px; height: 28px; background: #d9d9d9; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #999; }
+.wf-header .nav { display: flex; gap: 8px; }
+.wf-header .nav-item { width: 60px; height: 24px; background: #d9d9d9; border-radius: 4px; }
+.wf-header .user { width: 32px; height: 32px; background: #d9d9d9; border-radius: 50%; }
+.wf-body { display: flex; min-height: 400px; }
+.wf-sidebar { width: 200px; background: #fafafa; border-right: 1px solid #e8e8e8; padding: 12px; }
+.wf-sidebar-item { height: 32px; background: #e8e8e8; border-radius: 4px; margin-bottom: 8px; display: flex; align-items: center; padding: 0 12px; font-size: 12px; color: #999; }
+.wf-sidebar-item.active { background: #1890ff; color: #fff; }
+.wf-content { flex: 1; padding: 16px; }
+.wf-card { border: 1px solid #e8e8e8; border-radius: 6px; padding: 16px; margin-bottom: 12px; background: #fafafa; }
+.wf-card-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.wf-card-body { font-size: 12px; color: #999; display: flex; gap: 8px; flex-wrap: wrap; }
+.wf-tag { display: inline-block; padding: 2px 8px; background: #e6f7ff; border: 1px solid #91d5ff; border-radius: 4px; font-size: 11px; color: #1890ff; }
+.wf-btn { display: inline-block; padding: 6px 16px; border-radius: 4px; font-size: 12px; border: 1px solid #d9d9d9; background: #fff; cursor: pointer; }
+.wf-btn.primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+.wf-btn.danger { background: #ff4d4f; color: #fff; border-color: #ff4d4f; }
+.wf-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.wf-table th { background: #fafafa; padding: 8px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 600; color: #666; }
+.wf-table td { padding: 8px 12px; border-bottom: 1px solid #f0f0f0; }
+.wf-table .progress { width: 100%; height: 6px; background: #f0f0f0; border-radius: 3px; overflow: hidden; }
+.wf-table .progress-bar { height: 100%; background: #52c41a; border-radius: 3px; }
+.wf-stat-row { display: flex; gap: 12px; margin-bottom: 16px; }
+.wf-stat-card { flex: 1; padding: 12px; background: #fafafa; border: 1px solid #e8e8e8; border-radius: 6px; text-align: center; }
+.wf-stat-value { font-size: 24px; font-weight: 700; color: #333; }
+.wf-stat-label { font-size: 12px; color: #999; margin-top: 4px; }
+.wf-tree { font-size: 12px; line-height: 2; }
+.wf-tree-node { padding: 4px 8px; margin: 2px 0; border-radius: 4px; border: 1px solid #e8e8e8; }
+.wf-tree-node.llm { border-left: 3px solid #1890ff; background: #e6f7ff; }
+.wf-tree-node.tool { border-left: 3px solid #52c41a; background: #f6ffed; }
+.wf-tree-node.chain { border-left: 3px solid #722ed1; background: #f9f0ff; }
+.wf-tree-node.error { border-left: 3px solid #ff4d4f; background: #fff2f0; }
+.wf-form-group { margin-bottom: 12px; }
+.wf-label { display: block; font-size: 12px; color: #666; margin-bottom: 4px; }
+.wf-input { width: 100%; height: 32px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 0 8px; font-size: 12px; background: #fff; }
+.wf-textarea { width: 100%; min-height: 80px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 8px; font-size: 12px; resize: vertical; }
+.wf-select { width: 100%; height: 32px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 0 8px; font-size: 12px; background: #fff; }
+.wf-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.wf-modal { background: #fff; border-radius: 8px; padding: 24px; width: 500px; max-width: 90%; }
+.wf-modal-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+.wf-modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.wf-badge { display: inline-block; padding: 2px 6px; border-radius: 10px; font-size: 11px; }
+.wf-badge.success { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+.wf-badge.error { background: #fff2f0; color: #ff4d4f; border: 1px solid #ffccc7; }
+.wf-badge.warning { background: #fffbe6; color: #faad14; border: 1px solid #ffe58f; }
+.wf-badge.info { background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; }
+.wf-tabs { display: flex; gap: 0; border-bottom: 1px solid #e8e8e8; margin-bottom: 16px; }
+.wf-tab { padding: 8px 16px; font-size: 13px; color: #999; border-bottom: 2px solid transparent; cursor: pointer; }
+.wf-tab.active { color: #1890ff; border-bottom-color: #1890ff; }
+.wf-json-block { background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 4px; font-family: monospace; font-size: 11px; line-height: 1.6; max-height: 200px; overflow-y: auto; }
+.wf-flex-row { display: flex; gap: 12px; align-items: center; }
+.wf-flex-between { display: flex; justify-content: space-between; align-items: center; }
+.wf-empty-state { text-align: center; padding: 60px 20px; color: #999; }
+.wf-empty-state-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.3; }
+.wf-toolbar { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; }
+.wf-search { flex: 1; max-width: 300px; height: 32px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 0 12px; font-size: 12px; }
+.two-col { display: flex; gap: 16px; }
+.two-col .col-left { flex: 1; }
+.two-col .col-right { width: 350px; }
+</style>
+</head>
+<body>
+<div class="wireframe-page">
+
+<div class="wireframe-section">
+  <div class="wireframe-title">1. 项目列表页（首页）</div>
+  <div class="wf">
+    <div class="wf-header">
+      <div class="logo">AgentEval Logo</div>
+      <div style="display:flex;gap:8px;"><div class="nav-item"></div><div class="nav-item"></div></div>
+      <div class="user"></div>
+    </div>
+    <div class="wf-body" style="display:block;padding:24px;">
+      <div class="wf-flex-between" style="margin-bottom:16px;">
+        <h3 style="font-size:16px;">我的项目</h3>
+        <span class="wf-btn primary">+ 新建项目</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+        <div class="wf-card" style="cursor:pointer;">
+          <div class="wf-card-title">智能客服 Agent</div>
+          <div style="font-size:12px;color:#999;margin-bottom:8px;">CustomerBot 系列 Agent 评测</div>
+          <div class="wf-card-body">
+            <span>Agent: 3 个</span><span>评测任务: 12 次</span><span>数据集: 5 个</span>
+          </div>
+          <div style="margin-top:8px;font-size:11px;color:#999;">更新于 2026-05-20</div>
+        </div>
+        <div class="wf-card" style="opacity:0.6;">
+          <div class="wf-card-title">代码助手 Agent</div>
+          <div style="font-size:12px;color:#999;margin-bottom:8px;">CodeHelper Agent 评测</div>
+          <div class="wf-card-body">
+            <span>Agent: 1 个</span><span>评测任务: 3 次</span><span>数据集: 2 个</span>
+          </div>
+          <div style="margin-top:8px;font-size:11px;color:#999;">更新于 2026-05-15</div>
+        </div>
+        <div class="wf-card" style="border:2px dashed #d9d9d9;background:#fff;display:flex;align-items:center;justify-content:center;min-height:120px;color:#999;font-size:14px;">
+          + 新建项目
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wireframe-section">
+  <div class="wireframe-title">2. 项目工作台 - 评测管理</div>
+  <div class="wf">
+    <div class="wf-header">
+      <div class="logo">AgentEval</div>
+      <div style="display:flex;gap:8px;"><span style="font-size:13px;">项目: 智能客服 Agent ▾</span></div>
+      <div class="user"></div>
+    </div>
+    <div class="wf-body">
+      <div class="wf-sidebar">
+        <div class="wf-sidebar-item">概览</div>
+        <div class="wf-sidebar-item active">评测管理</div>
+        <div class="wf-sidebar-item">轨迹分析</div>
+        <div class="wf-sidebar-item">Bad Case</div>
+        <div class="wf-sidebar-item">项目设置</div>
+      </div>
+      <div class="wf-content">
+        <div class="wf-tabs">
+          <div class="wf-tab" style="color:#999;">数据集</div>
+          <div class="wf-tab active">评测任务</div>
+          <div class="wf-tab" style="color:#999;">Agent 管理</div>
+        </div>
+        <div class="wf-flex-between" style="margin-bottom:12px;">
+          <div class="wf-flex-row">
+            <input class="wf-search" placeholder="搜索评测任务...">
+            <select class="wf-select" style="width:120px;"><option>全部状态</option></select>
+          </div>
+          <span class="wf-btn primary">+ 新建评测</span>
+        </div>
+        <table class="wf-table">
+          <thead><tr><th>任务名称</th><th>数据集</th><th>Agent</th><th>状态</th><th>通过率</th><th>创建时间</th></tr></thead>
+          <tbody>
+            <tr>
+              <td style="color:#1890ff;">CustomerBot v1.3.0 评测</td>
+              <td>客服退款场景</td>
+              <td>CustomerBot v1.3.0</td>
+              <td><span class="wf-badge success">已完成</span></td>
+              <td>87.5%</td>
+              <td>2026-05-20</td>
+            </tr>
+            <tr>
+              <td style="color:#1890ff;">CustomerBot v1.2.0 评测</td>
+              <td>客服退款场景</td>
+              <td>CustomerBot v1.2.0</td>
+              <td><span class="wf-badge success">已完成</span></td>
+              <td>82.3%</td>
+              <td>2026-05-18</td>
+            </tr>
+            <tr>
+              <td style="color:#1890ff;">多模型对比评测</td>
+              <td>客服通用场景</td>
+              <td>GPT-4 / DeepSeek</td>
+              <td><span class="wf-badge info">运行中</span></td>
+              <td><div class="progress"><div class="progress-bar" style="width:65%"></div></div></td>
+              <td>2026-05-20</td>
+            </tr>
+            <tr>
+              <td style="color:#1890ff;">CustomerBot v1.1.0 评测</td>
+              <td>客服退款场景</td>
+              <td>CustomerBot v1.1.0</td>
+              <td><span class="wf-badge error">失败</span></td>
+              <td>--</td>
+              <td>2026-05-17</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wireframe-section">
+  <div class="wireframe-title">3. 评测任务详情页</div>
+  <div class="wf">
+    <div class="wf-body" style="display:block;padding:24px;">
+      <div style="margin-bottom:16px;font-size:13px;color:#999;">← 返回评测列表</div>
+      <h3 style="margin-bottom:16px;">CustomerBot v1.3.0 评测 - 详情</h3>
+      <div class="wf-stat-row">
+        <div class="wf-stat-card"><div class="wf-stat-value" style="color:#52c41a;">87.5%</div><div class="wf-stat-label">通过率</div></div>
+        <div class="wf-stat-card"><div class="wf-stat-value" style="color:#faad14;">78.3</div><div class="wf-stat-label">平均分</div></div>
+        <div class="wf-stat-card"><div class="wf-stat-value">200</div><div class="wf-stat-label">总用例数</div></div>
+        <div class="wf-stat-card"><div class="wf-stat-value" style="color:#ff4d4f;">25</div><div class="wf-stat-label">失败用例</div></div>
+      </div>
+      <div class="wf-flex-between" style="margin-bottom:12px;">
+        <div class="wf-flex-row">
+          <select class="wf-select" style="width:100px;"><option>全部</option><option>通过</option><option>失败</option></select>
+          <select class="wf-select" style="width:120px;"><option>按得分排序</option></select>
+        </div>
+        <span class="wf-btn">导出报告</span>
+      </div>
+      <table class="wf-table">
+        <thead><tr><th>#</th><th>用户输入</th><th>Agent 输出</th><th>得分</th><th>准确性</th><th>完整性</th><th>简洁性</th><th>操作</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>我要退款，订单号...</td><td>好的，我来帮您查看...</td><td><span class="wf-badge success">92</span></td><td>95</td><td>90</td><td>90</td><td><span style="color:#1890ff;cursor:pointer;">Trace →</span></td></tr>
+          <tr><td>2</td><td>我的快递到哪了？</td><td>您的快递目前...</td><td><span class="wf-badge success">88</span></td><td>90</td><td>85</td><td>90</td><td><span style="color:#1890ff;cursor:pointer;">Trace →</span></td></tr>
+          <tr style="background:#fff2f0;"><td>3</td><td>可以换货吗？</td><td>抱歉，我不太确定...</td><td><span class="wf-badge error">35</span></td><td>30</td><td>40</td><td>50</td><td><span style="color:#1890ff;cursor:pointer;">Trace →</span></td></tr>
+          <tr><td>4</td><td>优惠券怎么用？</td><td>您可以在结算时...</td><td><span class="wf-badge success">95</span></td><td>95</td><td>95</td><td>95</td><td><span style="color:#1890ff;cursor:pointer;">Trace →</span></td></tr>
+        </tbody>
+      </table>
+      <div style="text-align:center;padding:12px;font-size:12px;color:#999;">共 200 条，第 1/10 页</div>
+    </div>
+  </div>
+</div>
+
+<div class="wireframe-section">
+  <div class="wireframe-title">4. Trace 详情页 - 树形视图</div>
+  <div class="wf">
+    <div class="wf-body" style="display:block;padding:24px;">
+      <div style="margin-bottom:12px;font-size:13px;color:#999;">← 返回 Trace 列表 | Trace ID: abc-123-def</div>
+      <div class="two-col">
+        <div class="col-left">
+          <div class="wf-card" style="margin-bottom:12px;">
+            <div class="wf-flex-between" style="margin-bottom:8px;">
+              <span style="font-weight:600;">Trace 基本信息</span>
+              <span class="wf-badge success">成功</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;">
+              <div>总耗时: <strong>3.2s</strong></div><div>总 Token: <strong>1,250</strong></div>
+              <div>Agent: <strong>CustomerBot v1.3</strong></div><div>成本: <strong>$0.006</strong></div>
+              <div>用户 ID: user_12345</div><div>Session ID: sess_789</div>
+            </div>
+          </div>
+          <div style="font-weight:600;margin-bottom:8px;">执行链路 (树形视图)</div>
+          <div class="wf-tree">
+            <div class="wf-tree-node chain" style="margin-left:0;">
+              Agent 入口 (3.2s)
+            </div>
+            <div class="wf-tree-node llm" style="margin-left:20px;">
+              LLM Call: 意图识别 (0.8s) - gpt-4 - 200 tokens
+            </div>
+            <div class="wf-tree-node tool" style="margin-left:20px;">
+              Tool Call: 查询订单 (1.2s) - query_order("ORD-12345")
+            </div>
+            <div class="wf-tree-node llm" style="margin-left:20px;">
+              LLM Call: 生成回答 (1.0s) - gpt-4 - 800 tokens
+            </div>
+            <div class="wf-tree-node error" style="margin-left:20px;">
+              Tool Call: 发送通知 (失败) - send_notification()
+            </div>
+          </div>
+        </div>
+        <div class="col-right">
+          <div class="wf-card" style="margin-bottom:12px;">
+            <div style="font-weight:600;margin-bottom:8px;">Span 详情</div>
+            <div style="font-size:12px;color:#999;margin-bottom:8px;">Tool Call: 查询订单</div>
+            <div class="wf-form-group">
+              <div class="wf-label">输入</div>
+              <div class="wf-json-block">{"order_id": "ORD-12345", "user_id": "user_12345"}</div>
+            </div>
+            <div class="wf-form-group">
+              <div class="wf-label">输出</div>
+              <div class="wf-json-block">{"status": "delivered", "tracking": "SF1234567890", "date": "2026-05-18"}</div>
+            </div>
+            <div style="font-size:12px;display:flex;gap:12px;">
+              <span>耗时: <strong>1.2s</strong></span>
+              <span>状态: <span class="wf-badge success">成功</span></span>
+            </div>
+          </div>
+          <div class="wf-flex-row" style="gap:8px;">
+            <span class="wf-btn danger" style="font-size:11px;">标记 Bad Case</span>
+            <span class="wf-btn" style="font-size:11px;">复制数据</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wireframe-section">
+  <div class="wireframe-title">5. Bad Case 管理页</div>
+  <div class="wf">
+    <div class="wf-body" style="display:block;padding:24px;">
+      <h3 style="margin-bottom:16px;">Bad Case 管理</h3>
+      <div class="wf-stat-row">
+        <div class="wf-stat-card"><div class="wf-stat-value" style="color:#ff4d4f;">12</div><div class="wf-stat-label">待处理</div></div>
+        <div class="wf-stat-card"><div class="wf-stat-value" style="color:#faad14;">5</div><div class="wf-stat-label">处理中</div></div>
+        <div class="wf-stat-card"><div class="wf-stat-value" style="color:#52c41a;">23</div><div class="wf-stat-label">已解决</div></div>
+        <div class="wf-stat-card"><div class="wf-stat-value">3</div><div class="wf-stat-label">已关闭</div></div>
+      </div>
+      <div class="wf-flex-row" style="margin-bottom:12px;gap:8px;">
+        <input class="wf-search" placeholder="搜索 Bad Case...">
+        <select class="wf-select" style="width:100px;"><option>全部状态</option></select>
+        <select class="wf-select" style="width:100px;"><option>全部标签</option></select>
+      </div>
+      <table class="wf-table">
+        <thead><tr><th>Trace ID</th><th>用户输入</th><th>标签</th><th>状态</th><th>标记人</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody>
+          <tr><td style="color:#1890ff;">abc-123</td><td>我要退款...</td><td><span class="wf-tag">错误</span></td><td><span class="wf-badge error">待处理</span></td><td>张明</td><td>05-20</td><td><span class="wf-btn" style="font-size:11px;padding:2px 8px;">处理</span></td></tr>
+          <tr><td style="color:#1890ff;">def-456</td><td>可以换货吗？</td><td><span class="wf-tag">遗漏</span></td><td><span class="wf-badge warning">处理中</span></td><td>李婷</td><td>05-19</td><td><span style="color:#1890ff;cursor:pointer;font-size:12px;">查看</span></td></tr>
+          <tr><td style="color:#1890ff;">ghi-789</td><td>优惠券怎么...</td><td><span class="wf-tag">幻觉</span></td><td><span class="wf-badge success">已解决</span></td><td>张明</td><td>05-17</td><td><span style="color:#1890ff;cursor:pointer;font-size:12px;">查看</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="wireframe-section">
+  <div class="wireframe-title">6. 新建评测任务 - 弹窗</div>
+  <div class="wf" style="position:relative;overflow:visible;background:#f0f2f5;padding:40px;">
+    <div class="wf-modal" style="margin:0 auto;position:relative;">
+      <div class="wf-modal-title" style="border-bottom:1px solid #e8e8e8;padding-bottom:12px;">新建评测任务</div>
+      <div style="padding:8px 0;">
+        <div class="wf-form-group">
+          <div class="wf-label">任务名称</div>
+          <input class="wf-input" value="CustomerBot v1.3.0 全量评测" readonly>
+        </div>
+        <div class="wf-form-group">
+          <div class="wf-label">选择数据集</div>
+          <select class="wf-select"><option>客服退款场景评测 (200 条)</option></select>
+        </div>
+        <div class="wf-form-group">
+          <div class="wf-label">选择 Agent</div>
+          <select class="wf-select"><option>CustomerBot v1.3.0</option></select>
+        </div>
+        <div class="wf-form-group">
+          <div class="wf-label">评分策略</div>
+          <select class="wf-select"><option>默认 LLM-Judge (准确性+完整性+简洁性)</option></select>
+        </div>
+        <div class="wf-form-group">
+          <div class="wf-label">并发数</div>
+          <select class="wf-select" style="width:120px;"><option>5</option></select>
+        </div>
+      </div>
+      <div class="wf-modal-footer" style="border-top:1px solid #e8e8e8;padding-top:12px;">
+        <span class="wf-btn">取消</span>
+        <span class="wf-btn primary">开始评测</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wireframe-section">
+  <div class="wireframe-title">7. 数据集管理页</div>
+  <div class="wf">
+    <div class="wf-body" style="display:block;padding:24px;">
+      <div class="wf-flex-between" style="margin-bottom:12px;">
+        <h3>数据集管理</h3>
+        <span class="wf-btn primary">+ 新建数据集</span>
+      </div>
+      <div class="wf-toolbar">
+        <input class="wf-search" placeholder="搜索数据集...">
+      </div>
+      <table class="wf-table">
+        <thead><tr><th>名称</th><th>描述</th><th>条目数</th><th>标签</th><th>更新时间</th><th>操作</th></tr></thead>
+        <tbody>
+          <tr><td style="color:#1890ff;">客服退款场景评测</td><td>退款相关问题集合</td><td>200</td><td><span class="wf-tag">客服</span><span class="wf-tag">退款</span></td><td>2026-05-20</td><td><span class="wf-btn" style="font-size:11px;padding:2px 8px;">导出</span></td></tr>
+          <tr><td style="color:#1890ff;">客服通用场景评测</td><td>通用客服对话</td><td>500</td><td><span class="wf-tag">客服</span><span class="wf-tag">通用</span></td><td>2026-05-18</td><td><span class="wf-btn" style="font-size:11px;padding:2px 8px;">导出</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="wireframe-section">
+  <div class="wireframe-title">8. 空态示例</div>
+  <div class="wf">
+    <div class="wf-body" style="display:block;">
+      <div class="wf-empty-state">
+        <div class="wf-empty-state-icon">📋</div>
+        <h4 style="margin-bottom:8px;color:#666;">暂无评测数据</h4>
+        <p style="font-size:12px;margin-bottom:16px;">创建您的第一个评测任务，开始评估 Agent 质量</p>
+        <span class="wf-btn primary">+ 新建评测</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
